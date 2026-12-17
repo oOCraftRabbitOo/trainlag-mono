@@ -12,7 +12,10 @@ use tokio_rustls::rustls::{
     self,
     pki_types::{CertificateDer, pem::PemObject},
 };
-use tokio_util::codec::{FramedRead, FramedWrite, LengthDelimitedCodec};
+use tokio_util::{
+    bytes::Bytes,
+    codec::{FramedRead, FramedWrite, LengthDelimitedCodec},
+};
 
 type EncryptedStream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
 
@@ -24,11 +27,9 @@ impl TrainlappcommsSender {
     pub async fn send(&mut self, message: &ToServer) -> Result<(), Error> {
         match self
             .sender
-            .send(
-                bincode::serialize(message)
-                    .map_err(|e| Error::new(ErrorKind::InvalidInput, e))?
-                    .into(),
-            )
+            .send(Bytes::from(
+                bincode::serialize(message).map_err(|e| Error::new(ErrorKind::InvalidInput, e))?,
+            ))
             .await
         {
             Ok(_) => Ok(()),
