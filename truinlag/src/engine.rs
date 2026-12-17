@@ -6,7 +6,7 @@ use crate::{
         InternEngineCommand, InternEngineResponse, InternEngineResponsePackage,
         InternEngineResponseResult, RuntimeRequest,
     },
-    session::Session,
+    session::{self, Session},
 };
 use bonsaidb::{
     core::{
@@ -25,6 +25,7 @@ use libtruinlag::{
     *,
 };
 use log::{debug, error, info, trace, warn};
+use partially::Partial;
 use std::{
     collections::HashMap,
     path::Path,
@@ -1013,8 +1014,38 @@ impl Engine {
         .into())
     }
 
+    fn get_config(&self, session_id: u64) -> InternEngineResponseResult {
+        let session = self.sessions.get(session_id)?;
+        Ok(SendConfig(Box::from(session.contents.config())).into())
+    }
+
+    fn get_config_value(&self, session_id: u64, field: ConfigField) -> InternEngineResponseResult {
+        let session = self.sessions.get(session_id)?;
+        Ok(SendConfigValue(session.contents.config().value(field)).into())
+    }
+
+    fn set_config(&mut self, session_id: u64, config: PartialConfig) -> InternEngineResponseResult {
+        let session = self.sessions.get_mut(session_id)?;
+        session.contents.config.apply_some(config);
+        Ok(Success.into())
+    }
+
+    fn set_config_value(
+        &mut self,
+        session_id: u64,
+        value: ConfigValue,
+    ) -> InternEngineResponseResult {
+        let session = self.sessions.get_mut(session_id)?;
+        //session.contents.config()
+        todo!()
+    }
+
     fn handle_action(&mut self, action: EngineAction) -> InternEngineResponseResult {
         match action {
+            SetConfigValue(session_id, value) => self.set_config_value(session_id, value),
+            SetConfig { session_id, config } => self.set_config(session_id, *config),
+            GetConfigValue(session_id, field) => self.get_config_value(session_id, field),
+            GetConfig(session_id) => self.get_config(session_id),
             GetPastGame(past_game_id) => self.get_past_game(past_game_id),
             ListPastGamesOfPlayer(player_id) => self.list_past_games_of_player(player_id),
             ListPastGames => self.list_past_games(),

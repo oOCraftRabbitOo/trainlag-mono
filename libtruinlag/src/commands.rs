@@ -190,12 +190,19 @@ pub enum EngineAction {
     ListPastGames,
     ListPastGamesOfPlayer(u64),
     GetPastGame(u64),
+    GetConfig(u64),
+    SetConfig {
+        session_id: u64,
+        config: Box<PartialConfig>,
+    },
+    GetConfigValue(u64, ConfigField),
+    SetConfigValue(u64, ConfigValue),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum ResponseAction {
     Error(Error),
-    Team(Team),
+    Team(Box<Team>),
     Player(Player),
     SendRawChallenges(Vec<RawChallenge>),
     SendState {
@@ -223,6 +230,8 @@ pub enum ResponseAction {
     SendSectors(Vec<Sector>),
     SendPastGameList(Vec<PastGameInfo>),
     SendPastGame(PastGame),
+    SendConfig(Box<Config>),
+    SendConfigValue(ConfigValue),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
