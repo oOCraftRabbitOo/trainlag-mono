@@ -10,6 +10,7 @@ use tokio::sync::mpsc;
 use tokio_rustls::rustls::pki_types::pem::PemObject;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use tokio_rustls::{TlsAcceptor, rustls};
+use tokio_util::bytes::Bytes;
 use tokio_util::codec::{FramedRead, FramedWrite, LengthDelimitedCodec};
 
 type EncryptedStream = tokio_rustls::server::TlsStream<tokio::net::TcpStream>;
@@ -356,11 +357,9 @@ async fn handle_client(stream: TcpStream, acceptor: TlsAcceptor) -> Result<(), a
         tx: &mut FramedWrite<WriteHalf<EncryptedStream>, LengthDelimitedCodec>,
         value: bool,
     ) {
-        tx.send(
-            bincode::serialize(&libtlc::ToApp::LoginSuccessful(value))
-                .unwrap()
-                .into(),
-        )
+        tx.send(Bytes::from(
+            bincode::serialize(&libtlc::ToApp::LoginSuccessful(value)).unwrap(),
+        ))
         .await
         .unwrap();
     }
@@ -487,7 +486,7 @@ async fn handle_client(stream: TcpStream, acceptor: TlsAcceptor) -> Result<(), a
         loop {
             let message = internal_rx.recv().await.ok_or("fuck")?;
             transport_tx
-                .send(bincode::serialize(&message)?.into())
+                .send(Bytes::from(bincode::serialize(&message)?))
                 .await?;
         }
     }
