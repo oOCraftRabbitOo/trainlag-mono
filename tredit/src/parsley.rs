@@ -252,7 +252,7 @@ pub fn parse_record(
         translated_titles.insert("de_ch".into(), title);
     }
     if let Some(title) = title_fr_ch {
-        translated_titles.insert("de_fr".into(), title);
+        translated_titles.insert("fr_ch".into(), title);
     }
     if let Some(title) = title_en_uk {
         translated_titles.insert("en_uk".into(), title);
