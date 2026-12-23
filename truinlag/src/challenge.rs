@@ -397,30 +397,29 @@ impl ChallengeEntry {
         type Map = HashMap<String, String>;
         // Helper functions to make the match expressions below more readable.
         // They are closures so that they can capture values.
-        let translation_insert =
-            |context: &str, vals: Vec<(&str, String)>, ignore_collision: bool| -> Map {
-                let mut map = HashMap::new();
-                for (key, value) in vals {
-                    if !ignore_collision && let Some(translated) = map.insert(key.into(), value) {
-                        // prints error if key is already present, i.e. there's a translation but no
-                        // original title override
-                        error!(
-                            "Wrong translation in challenge {} ({}),\
+        let translation_insert = |context: &str, vals: Vec<(&str, String)>| -> Map {
+            let mut map = HashMap::new();
+            for (key, value) in vals {
+                if let Some(translated) = map.insert(key.into(), value) {
+                    // prints error if key is already present, i.e. there's a translation but no
+                    // original title override
+                    error!(
+                        "Wrong translation in challenge {} ({}),\
                         translated {} {} exists ({}), but {} does not.",
-                            id,
-                            self.place
-                                .clone()
-                                .or(self.title.clone())
-                                .unwrap_or("invalid".into()),
-                            key,
-                            context,
-                            translated,
-                            context
-                        )
-                    }
+                        id,
+                        self.place
+                            .clone()
+                            .or(self.title.clone())
+                            .unwrap_or("invalid".into()),
+                        key,
+                        context,
+                        translated,
+                        context
+                    )
                 }
-                map
-            };
+            }
+            map
+        };
         let insert_zkaff_title_translations = |place_name: String| -> Map {
             translation_insert(
                 "title",
@@ -429,7 +428,6 @@ impl ChallengeEntry {
                     ("en_uk", format!("Zurich Drift to {place_name}")),
                     ("fr_ch", format!("Drift zurichois vers {place_name}")),
                 ],
-                true,
             )
         };
         let insert_kaff_title_translations = |place_name: String| -> Map {
@@ -440,7 +438,6 @@ impl ChallengeEntry {
                     ("en_uk", format!("Trip to {place_name}")),
                     ("fr_ch", format!("Excursion à {place_name}")),
                 ],
-                true,
             )
         };
         let insert_zkaff_desc_translations = |place_name: String| -> Map {
@@ -451,7 +448,6 @@ impl ChallengeEntry {
                     ("en_uk", format!("Go to the stop {place_name} in Zürich.")),
                     ("fr_ch", format!("Allez à l'arrêt {place_name} à Zurich.")),
                 ],
-                false,
             )
         };
         let insert_kaff_desc_translations = |place_name: String| -> Map {
@@ -462,7 +458,6 @@ impl ChallengeEntry {
                     ("en_uk", format!("Go to {place_name}.")),
                     ("fr_ch", format!("Allez à {place_name}.")),
                 ],
-                false,
             )
         };
         fn merge_maps(low_prio: Map, high_prio: Map) -> Map {
