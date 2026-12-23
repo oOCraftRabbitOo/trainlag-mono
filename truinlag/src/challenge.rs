@@ -69,7 +69,9 @@ pub struct ChallengeEntry {
     pub no_disembark: bool,
     pub fixed: bool,
     pub in_perimeter_override: Option<bool>,
+    #[serde(default)]
     pub translated_titles: HashMap<String, String>,
+    #[serde(default)]
     pub translated_descriptions: HashMap<String, String>,
     pub action: Option<ChallengeActionEntry>,
     pub last_edit: chrono::DateTime<chrono::Local>,
