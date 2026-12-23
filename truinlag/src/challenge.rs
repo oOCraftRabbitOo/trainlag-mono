@@ -483,11 +483,17 @@ impl ChallengeEntry {
                 ),
                 (None, ZKaff, Some(place_name)) => (
                     format!("Züridrift nach {place_name}"),
-                    insert_zkaff_title_translations(place_name),
+                    merge_maps(
+                        insert_zkaff_title_translations(place_name),
+                        self.translated_titles.clone(),
+                    ),
                 ),
                 (None, Kaff, Some(place_name)) => (
                     format!("Usflug uf {place_name}"),
-                    insert_kaff_title_translations(place_name),
+                    merge_maps(
+                        insert_kaff_title_translations(place_name),
+                        self.translated_titles.clone(),
+                    ),
                 ),
                 (Some(title_override), _, None) => (title_override, self.translated_titles.clone()),
                 (Some(title_override), _, Some(_)) => {
