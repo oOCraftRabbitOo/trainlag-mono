@@ -862,7 +862,9 @@ pub struct Player {
 pub struct Challenge {
     pub title: String,
     pub description: String,
+    #[serde(default)]
     pub translated_titles: HashMap<String, String>,
+    #[serde(default)]
     pub translated_descriptions: HashMap<String, String>,
     pub points: u64,
     pub id: u64,
