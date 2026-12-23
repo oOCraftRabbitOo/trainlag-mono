@@ -76,7 +76,9 @@ pub enum PeriodContext {
     CompletedChallenge {
         title: String,       // the title of the completed challenge
         description: String, // the description of the completed challenge
+        #[serde(default)]
         translated_titles: HashMap<String, String>,
+        #[serde(default)]
         translated_descriptions: HashMap<String, String>,
         zone: Option<u64>, // the zone of the completed challenge
         points: u64,       // the points earned by completing the challenge

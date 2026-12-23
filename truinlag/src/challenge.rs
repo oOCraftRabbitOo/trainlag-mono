@@ -787,7 +787,9 @@ pub struct InOpenChallenge {
     pub id: u64,
     pub title: String,
     pub description: String,
+    #[serde(default)]
     pub translated_titles: std::collections::HashMap<String, String>,
+    #[serde(default)]
     pub translated_descriptions: std::collections::HashMap<String, String>,
     pub points: u64,
     pub action: Option<ChallengeAction>,
