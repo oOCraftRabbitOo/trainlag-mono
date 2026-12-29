@@ -332,8 +332,8 @@ where
             .iter()
             .enumerate()
             .find(|(_, entry)| match entry {
-                None => false,
-                Some((item, _)) => predicate(item), // TODO: return false if deleted
+                Some((item, DBStatus::Unchanged | DBStatus::Edited)) => predicate(item),
+                _ => false,
             })
             .map(|(index, entry)| DBEntry {
                 id: index as u64,
@@ -351,8 +351,8 @@ where
             .iter_mut()
             .enumerate()
             .find(|(_, entry)| match entry {
-                None => false,
-                Some((item, _)) => predicate(item), // TODO: return false if deleted
+                Some((item, DBStatus::Unchanged | DBStatus::Edited)) => predicate(item),
+                _ => false,
             }) {
             Some((index, entry)) => {
                 let contents = entry.as_mut().unwrap();
