@@ -1,11 +1,5 @@
 use crate::{DBEntry, DBMirror, SectorEntry, SessionContext, ZoneEntry};
-use bonsaidb::core::{
-    document::{CollectionDocument, Emit},
-    schema::{
-        Collection, CollectionMapReduce, ReduceResult, View, ViewMapResult, ViewMappedValue,
-        ViewSchema,
-    },
-};
+use bonsaidb::core::schema::Collection;
 use chrono::Datelike;
 use libtruinlag::*;
 use log::{error, trace, warn};
@@ -36,7 +30,7 @@ impl ChallengeSetEntry {
 /// The representation of a raw challenge inside the db. Conforms roughly to the challenge data
 /// layout presented in UC4
 #[derive(Debug, Clone, Collection, Serialize, Deserialize)]
-#[collection(name = "challenge", views = [UnspecificChallengeEntries, SpecificChallengeEntries, GoodChallengeEntries])]
+#[collection(name = "challenge")]
 pub struct ChallengeEntry {
     pub kind: ChallengeType,
     pub sets: Vec<u64>,
@@ -696,94 +690,6 @@ impl From<InputChallenge> for ChallengeEntry {
             action: v.action,
             last_edit: chrono::Local::now(),
         }
-    }
-}
-
-/// A view that is never actually used anywhere but it's still here... TODO: remove this?
-#[derive(Debug, Clone, View, ViewSchema)]
-#[view(collection = ChallengeEntry, key = bool, value = u64, name = "unspecific")]
-struct UnspecificChallengeEntries;
-
-impl CollectionMapReduce for UnspecificChallengeEntries {
-    fn map<'doc>(
-        &self,
-        document: CollectionDocument<ChallengeEntry>,
-    ) -> ViewMapResult<'doc, Self::View> {
-        document.header.emit_key_and_value(
-            match document.contents.kind {
-                ChallengeType::Kaff => false,
-                ChallengeType::Zoneable => true,
-                ChallengeType::Unspezifisch => true,
-                ChallengeType::Ortsspezifisch => false,
-                ChallengeType::Regionsspezifisch => true,
-                ChallengeType::ZKaff => false,
-            } && document.contents.status == ChallengeStatus::Approved,
-            1,
-        )
-    }
-
-    fn reduce(
-        &self,
-        mappings: &[ViewMappedValue<Self>],
-        _rereduce: bool,
-    ) -> ReduceResult<Self::View> {
-        Ok(mappings.iter().map(|m| m.value).sum())
-    }
-}
-
-/// A view that is never actually used anywhere but it's still here... TODO: remove this?
-#[derive(Debug, Clone, View, ViewSchema)]
-#[view(collection = ChallengeEntry, key = bool, value = u64, name = "good")]
-struct GoodChallengeEntries;
-
-impl CollectionMapReduce for GoodChallengeEntries {
-    fn map<'doc>(
-        &self,
-        document: CollectionDocument<ChallengeEntry>,
-    ) -> ViewMapResult<'doc, Self::View> {
-        document
-            .header
-            .emit_key_and_value(document.contents.status == ChallengeStatus::Approved, 1)
-    }
-
-    fn reduce(
-        &self,
-        mappings: &[ViewMappedValue<Self>],
-        _rereduce: bool,
-    ) -> ReduceResult<Self::View> {
-        Ok(mappings.iter().map(|m| m.value).sum())
-    }
-}
-
-/// A view that is never actually used anywhere but it's still here... TODO: remove this?
-#[derive(Debug, Clone, View, ViewSchema)]
-#[view(collection = ChallengeEntry, key = bool, value = u64, name = "specific")]
-struct SpecificChallengeEntries;
-
-impl CollectionMapReduce for SpecificChallengeEntries {
-    fn map<'doc>(
-        &self,
-        document: CollectionDocument<ChallengeEntry>,
-    ) -> ViewMapResult<'doc, Self::View> {
-        document.header.emit_key_and_value(
-            match document.contents.kind {
-                ChallengeType::Kaff => true,
-                ChallengeType::Zoneable => true,
-                ChallengeType::Unspezifisch => false,
-                ChallengeType::Ortsspezifisch => true,
-                ChallengeType::Regionsspezifisch => false,
-                ChallengeType::ZKaff => false,
-            } && document.contents.status == ChallengeStatus::Approved,
-            1,
-        )
-    }
-
-    fn reduce(
-        &self,
-        mappings: &[ViewMappedValue<Self>],
-        _rereduce: bool,
-    ) -> ReduceResult<Self::View> {
-        Ok(mappings.iter().map(|m| m.value).sum())
     }
 }
 
