@@ -18,12 +18,8 @@ type DayTimestamp = u32; // seconds since midnight
 /// Since many of the values are very specific, obscure and unlikely to need change, a
 /// `PartialConfig` can store overrides for only some of the values. A `PartialConfig` is saved
 /// per session and can be made into a full config using `Config`'s implementation of `Default`.
-#[derive(Debug, Clone, Serialize, Deserialize, EnumCompanion, Partial)]
+#[derive(Debug, Clone, Serialize, Deserialize, Partial)]
 #[partially(derive(Debug, Clone, Serialize, Deserialize, Default), skip_attributes)]
-#[companion(
-    derive_field(Debug, Serialize, Deserialize),
-    derive_value(Debug, Serialize, Deserialize)
-)]
 pub struct Config {
     // Pointcalc
     /// At the very end of the point calculation process, the amount of points calculated is

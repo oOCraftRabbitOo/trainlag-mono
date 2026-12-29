@@ -39,7 +39,6 @@ fn response_to_to_app(response: ResponseAction, player_id: u64, session_id: u64)
     use ResponseAction::*;
     match response {
         SendConfig(_) => None,
-        SendConfigValue(_) => None,
         SendPastGame(past_game) => Some(ToApp::PastGame(past_game)),
         SendPastGameList(past_games) => Some(ToApp::PastGameList(past_games)),
         Error(err) => {

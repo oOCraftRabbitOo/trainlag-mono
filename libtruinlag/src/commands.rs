@@ -195,8 +195,6 @@ pub enum EngineAction {
         session_id: u64,
         config: Box<PartialConfig>,
     },
-    GetConfigValue(u64, ConfigField),
-    SetConfigValue(u64, ConfigValue),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -231,7 +229,6 @@ pub enum ResponseAction {
     SendPastGameList(Vec<PastGameInfo>),
     SendPastGame(PastGame),
     SendConfig(Box<Config>),
-    SendConfigValue(ConfigValue),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
