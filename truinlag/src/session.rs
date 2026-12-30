@@ -112,7 +112,9 @@ impl Session {
             team.grace_period_end = None;
             EngineResponse {
                 response_action: Success,
-                broadcast_action: Some(TeamLeftGracePeriod(team.to_sendable(team_id, &context))),
+                broadcast_action: Some(TeamLeftGracePeriod(Box::new(
+                    team.to_sendable(team_id, &context),
+                ))),
             }
             .into()
         } else {
@@ -190,7 +192,9 @@ impl Session {
                     team.role = TeamRole::Catcher;
                     EngineResponse {
                         response_action: Success,
-                        broadcast_action: Some(TeamMadeCatcher(team.to_sendable(id, context))),
+                        broadcast_action: Some(TeamMadeCatcher(Box::new(
+                            team.to_sendable(id, context),
+                        ))),
                     }
                     .into()
                 }
@@ -212,7 +216,9 @@ impl Session {
                     team.role = TeamRole::Runner;
                     EngineResponse {
                         response_action: Success,
-                        broadcast_action: Some(TeamMadeRunner(team.to_sendable(id, context))),
+                        broadcast_action: Some(TeamMadeRunner(Box::new(
+                            team.to_sendable(id, context),
+                        ))),
                     }
                     .into()
                 }
@@ -370,9 +376,12 @@ impl Session {
                                                 )
                                             }
                                             broadcast = Caught {
-                                                catcher: catcher_team
-                                                    .to_sendable(catcher_id, context),
-                                                caught: caught_team.to_sendable(caught_id, context),
+                                                catcher: Box::new(
+                                                    catcher_team.to_sendable(catcher_id, context),
+                                                ),
+                                                caught: Box::new(
+                                                    caught_team.to_sendable(caught_id, context),
+                                                ),
                                             };
                                         }
                                         TeamRole::Catcher => {
@@ -471,7 +480,9 @@ impl Session {
                             response: InternEngineResponse::DirectResponse(EngineResponse {
                                 response_action: Period(completer_team.periods.len() - 1),
                                 broadcast_action: Some(BroadcastAction::Completed {
-                                    completer: completer_team.to_sendable(completer, context),
+                                    completer: Box::new(
+                                        completer_team.to_sendable(completer, context),
+                                    ),
                                     completed: completed.to_sendable(),
                                 }),
                             }),

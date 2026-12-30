@@ -532,10 +532,14 @@ async fn handle_client(stream: TcpStream, acceptor: TlsAcceptor) -> Result<(), a
 async fn main() -> std::io::Result<()> {
     let cert = CertificateDer::from_pem_file("cert.pem").unwrap();
     let key = PrivateKeyDer::from_pem_file("cert.key.pem").unwrap();
-    let config = rustls::ServerConfig::builder()
-        .with_no_client_auth()
-        .with_single_cert(vec![cert], key)
-        .unwrap();
+    let config = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(vec![cert], key)
+    .unwrap();
     let acceptor = tokio_rustls::TlsAcceptor::from(std::sync::Arc::new(config));
 
     tokio::spawn(receive_picture_connections());

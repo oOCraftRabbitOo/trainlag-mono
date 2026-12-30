@@ -234,11 +234,11 @@ pub enum ResponseAction {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum BroadcastAction {
     Caught {
-        catcher: Team,
-        caught: Team,
+        catcher: Box<Team>,
+        caught: Box<Team>,
     },
     Completed {
-        completer: Team,
+        completer: Box<Team>,
         completed: Challenge,
     },
     Started {
@@ -263,9 +263,9 @@ pub enum BroadcastAction {
         to_team: Option<usize>,
     },
     PlayerDeleted(Player),
-    TeamMadeCatcher(Team),
-    TeamMadeRunner(Team),
-    TeamLeftGracePeriod(Team),
+    TeamMadeCatcher(Box<Team>),
+    TeamMadeRunner(Box<Team>),
+    TeamLeftGracePeriod(Box<Team>),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

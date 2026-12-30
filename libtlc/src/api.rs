@@ -64,9 +64,13 @@ pub async fn connect(
     let root_cert = CertificateDer::from_pem_slice(root_pem).map_err(Error::other)?;
     let mut root_cert_store = rustls::RootCertStore::empty();
     root_cert_store.add(root_cert).map_err(Error::other)?;
-    let config = rustls::ClientConfig::builder()
-        .with_root_certificates(std::sync::Arc::new(root_cert_store))
-        .with_no_client_auth();
+    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_root_certificates(std::sync::Arc::new(root_cert_store))
+    .with_no_client_auth();
     let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(config));
     let domain = rustls::pki_types::ServerName::try_from("trainlag.ch")
         .expect("invalid dns name. this is always the same so should never return an error...")

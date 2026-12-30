@@ -6,7 +6,7 @@ use crate::{
         InternEngineCommand, InternEngineResponse, InternEngineResponsePackage,
         InternEngineResponseResult, RuntimeRequest,
     },
-    session::{self, Session},
+    session::Session,
 };
 use bonsaidb::{
     core::{

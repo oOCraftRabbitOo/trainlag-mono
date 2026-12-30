@@ -1,4 +1,3 @@
-use enum_companion::EnumCompanion;
 use image::{DynamicImage, ImageFormat};
 use partially::Partial;
 use serde::{Deserialize, Serialize};
