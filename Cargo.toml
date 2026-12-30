@@ -3,4 +3,4 @@ resolver = "3"
 members = ["truinlag", "trainlappcomms", "tredit", "libtruinlag", "libtlc"]
 
 [workspace.package]
-version = "0.15.0"
+version = "0.17.0"

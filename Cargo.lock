@@ -2181,7 +2181,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libtlc"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "bincode",
  "chrono",
@@ -2195,7 +2195,7 @@ dependencies = [
 
 [[package]]
 name = "libtruinlag"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "async-broadcast",
  "bincode",
@@ -4032,7 +4032,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "trainlappcomms"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "bincode",
  "chrono",
@@ -4076,7 +4076,7 @@ dependencies = [
 
 [[package]]
 name = "tredit"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4092,7 +4092,7 @@ dependencies = [
 
 [[package]]
 name = "truinlag"
-version = "0.15.0"
+version = "0.17.0"
 dependencies = [
  "async-broadcast",
  "bincode",
