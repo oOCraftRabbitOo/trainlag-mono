@@ -39,21 +39,26 @@ async fn get_everything_filtered(
     player_id: u64,
     truin_tx: &mut api::SendConnection,
     session: u64,
+    team_id: usize,
 ) -> Everything {
     let mut everything = get_everything(player_id, truin_tx, session).await;
-    everything.teams = filter_teams(everything.teams);
+    everything.teams = filter_teams(everything.teams, team_id);
     everything
 }
 
-fn filter_teams(teams: Vec<Team>) -> Vec<Team> {
+fn filter_teams(teams: Vec<Team>, team_id: usize) -> Vec<Team> {
+    let me_role = teams[team_id].role;
     teams
         .into_iter()
-        .map(|mut t| match t.grace_period_end {
-            None => t,
-            Some(_) => {
+        .map(|mut t| {
+            if t.grace_period_end.is_some() {
                 t.challenges = Vec::new();
-                t
+                t.location = None;
             }
+            if let (TeamRole::Runner, TeamRole::Catcher) = (me_role, t.role) {
+                t.location = None;
+            }
+            t
         })
         .collect()
 }
@@ -114,6 +119,7 @@ fn response_to_to_app(response: ResponseAction, player_id: u64, session_id: u64)
         Period(id) => Some(ToApp::AddedPeriod(id)),
         Pictures(pics) => Some(ToApp::Pictures(pics)),
         SendLocations(_) => None,
+        // TODO: make it so this is not sent if the client is not allowed to see it
         SendPastLocations { team_id, locations } => Some(ToApp::SendPastLocations {
             team: team_id,
             locations,
@@ -134,7 +140,8 @@ async fn broadcast_to_to_app(
     match broadcast {
         TeamMadeRunner(team) => {
             if team.players.iter().any(|p| p.id == player_id) {
-                let everything = get_everything_filtered(player_id, truin_tx, session).await;
+                let everything =
+                    get_everything_filtered(player_id, truin_tx, session, team_id).await;
                 Some(ToApp::BecomeRunner(everything))
             } else {
                 None
@@ -142,14 +149,15 @@ async fn broadcast_to_to_app(
         }
         TeamMadeCatcher(team) => {
             if team.id == team_id {
-                let everything = get_everything_filtered(player_id, truin_tx, session).await;
+                let everything =
+                    get_everything_filtered(player_id, truin_tx, session, team_id).await;
                 Some(ToApp::BecomeCatcher(everything))
             } else {
                 None
             }
         }
         Location { team, location } => {
-            let everything = get_everything_filtered(player_id, truin_tx, session).await;
+            let everything = get_everything_filtered(player_id, truin_tx, session, team_id).await;
             let me_team = &everything.teams[team_id];
             let other_team = &everything.teams[team_id];
             use TeamRole::*;
@@ -159,7 +167,7 @@ async fn broadcast_to_to_app(
             }
         }
         Caught { catcher, caught } => {
-            let everything = get_everything_filtered(player_id, truin_tx, session).await;
+            let everything = get_everything_filtered(player_id, truin_tx, session, team_id).await;
             if catcher.id == team_id {
                 Some(ToApp::BecomeRunner(everything))
             } else if caught.id == team_id {
@@ -187,7 +195,7 @@ async fn broadcast_to_to_app(
             completer,
             completed,
         } => {
-            let everything = get_everything_filtered(player_id, truin_tx, session).await;
+            let everything = get_everything_filtered(player_id, truin_tx, session, team_id).await;
             let event = Event::Complete {
                 challenge: completed,
                 completer_id: completer.id,
@@ -208,13 +216,13 @@ async fn broadcast_to_to_app(
         }
         Pinged(mayssage) => Some(ToApp::Ping(mayssage)),
         Ended => Some(ToApp::BecomeNoGameRunning(
-            get_everything_filtered(player_id, truin_tx, session).await,
+            get_everything_filtered(player_id, truin_tx, session, team_id).await,
         )),
         Started { teams: _, game: _ } => Some(ToApp::GameStarted(
-            get_everything_filtered(player_id, truin_tx, session).await,
+            get_everything_filtered(player_id, truin_tx, session, team_id).await,
         )),
         TeamLeftGracePeriod(team) => {
-            let everything = get_everything_filtered(player_id, truin_tx, session).await;
+            let everything = get_everything_filtered(player_id, truin_tx, session, team_id).await;
             if team.id == team_id {
                 Some(ToApp::YouLeftGracePeriod(everything))
             } else {

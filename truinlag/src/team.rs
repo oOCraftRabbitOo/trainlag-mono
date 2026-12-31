@@ -428,9 +428,17 @@ impl TeamEntry {
         let zone_entries = context.engine_context.zone_db;
         let config = &context.config;
         let raw_challenges = context.engine_context.challenge_db.get_all();
-        let team_zone = zone_entries
-            .get(self.current_zone_id)
-            .expect("team is in a zone that is not in db");
+        let team_zone = match zone_entries.get(self.current_zone_id) {
+            Ok(zone) => Some(zone),
+            Err(err) => {
+                error!(
+                    "Engine: team {} is in a zone that is not in db, \
+                        proceeding with fewer filters and no distance: {}",
+                    self.name, err
+                );
+                None
+            }
+        };
         let points_to_top = context
             .top_team_points
             .map(|p| p.saturating_sub(self.points));
@@ -502,46 +510,43 @@ impl TeamEntry {
         let regio_filter: Filter =
             Rc::new(|c| -> bool { matches!(c.contents.kind, ChallengeType::Regionsspezifisch) });
 
-        let team_zone_2 = team_zone.clone_contents();
+        let team_zone_2 = team_zone.as_ref().map(|c| c.clone_contents());
         let dist_range = config.normal_period_far_distance_range.clone();
         let far_filter: Filter = Rc::new(move |c| -> bool {
-            dist_range.contains(&c.contents.distance(&team_zone_2.as_borrowed()))
+            if let Some(zone) = &team_zone_2 {
+                dist_range.contains(&c.contents.distance(&zone.as_borrowed()))
+            } else {
+                true
+            }
         });
 
-        let team_zone_2 = team_zone.clone_contents();
+        let team_zone_2 = team_zone.as_ref().map(|c| c.clone_contents());
         let dist_range = config.normal_period_near_distance_range.clone();
         let near_filter: Filter = Rc::new(move |c| -> bool {
-            dist_range.contains(&c.contents.distance(&team_zone_2.as_borrowed()))
+            match &team_zone_2 {
+                Some(zone) => dist_range.contains(&c.contents.distance(&zone.as_borrowed())),
+                None => true,
+            }
         });
 
         let sector_entries = context.engine_context.sector_db;
-        let team_sector = self.current_sector_id.map(|id| {
-            sector_entries
-                .get(id)
-                .expect("team is in a sector that is not in db")
-        });
+        let team_sector = self
+            .current_sector_id
+            .and_then(|id| match sector_entries.get(id) {
+                Ok(sector) => Some(sector),
+                Err(err) => {
+                    error!(
+                        "Engine: team {} is in a sector that is not in db, \
+                        continuing with assumption that team has no sector: {}",
+                        self.name, err
+                    );
+                    None
+                }
+            });
 
         // If the sector is None or Zone is not 110, we use Zone adjacency (i.e. the "sectors" field from zones sheet)
         // If it is Some, we use Sector adjacency (i.e. the "neighbors" field from sectors sheet)
         // both of these are Strings of capital letters representing sectors (e.g. "XOD")
-
-        let current_zone = team_zone.contents.zone;
-        let adjacent_sectors: Vec<u64> = if current_zone == 110 {
-            if let Some(sector) = &team_sector {
-                sector.contents.neighbours.clone()
-            } else {
-                team_zone.contents.sectors.clone()
-            }
-        } else {
-            team_zone.contents.sectors.clone()
-        };
-
-        let sector_filter: Filter = Rc::new(move |c| -> bool {
-            c.contents
-                .sector
-                .iter()
-                .any(|sector| adjacent_sectors.contains(sector))
-        });
 
         let centre_zone = match zone_entries.find(|z| z.zone == config.centre_zone) {
             Some(centre_zone) => centre_zone,
@@ -554,6 +559,28 @@ impl TeamEntry {
                 return;
             }
         };
+
+        let adjacent_sectors: Vec<u64> = if let Some(team_zone) = &team_zone {
+            let current_zone = team_zone.contents.zone;
+            if current_zone == 110 {
+                if let Some(sector) = &team_sector {
+                    sector.contents.neighbours.clone()
+                } else {
+                    team_zone.contents.sectors.clone()
+                }
+            } else {
+                team_zone.contents.sectors.clone()
+            }
+        } else {
+            centre_zone.contents.sectors.clone()
+        };
+
+        let sector_filter: Filter = Rc::new(move |c| -> bool {
+            c.contents
+                .sector
+                .iter()
+                .any(|sector| adjacent_sectors.contains(sector))
+        });
 
         let select_challenge =
             |filters: Vec<Filter>, already_in_filter: Filter, gc: GC| -> Option<InOpenChallenge> {
@@ -604,7 +631,7 @@ impl TeamEntry {
                                     c.contents.challenge(
                                         gc.zone_zoneables,
                                         centre_zone.clone(),
-                                        team_zone.clone(),
+                                        team_zone.clone().unwrap_or(centre_zone.clone()),
                                         gc.allowed_zones.clone(),
                                         c.id,
                                         points_to_top,
@@ -651,18 +678,26 @@ impl TeamEntry {
                             (
                                 vec![specific_filter.clone(), near_filter],
                                 GC::new("normal near").allow_zones(
-                                    team_zone.contents.zones_with_distance(
-                                        config.normal_period_near_distance_range.clone(),
-                                    ),
+                                    team_zone
+                                        .clone()
+                                        .unwrap_or(centre_zone.clone()) // failsafe for critical error
+                                        .contents
+                                        .zones_with_distance(
+                                            config.normal_period_near_distance_range.clone(),
+                                        ),
                                 ),
                             )
                         },
                         (
                             vec![specific_filter.clone(), far_filter],
                             GC::new("normal far").allow_zones(
-                                team_zone.contents.zones_with_distance(
-                                    config.normal_period_far_distance_range.clone(),
-                                ),
+                                team_zone
+                                    .clone()
+                                    .unwrap_or(centre_zone.clone()) // failsafe for critial error
+                                    .contents
+                                    .zones_with_distance(
+                                        config.normal_period_far_distance_range.clone(),
+                                    ),
                             ),
                         ),
                         (vec![unspecific_filter], GC::new("unspecific").dont_zone()),
