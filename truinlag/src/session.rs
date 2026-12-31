@@ -356,13 +356,10 @@ impl Session {
                                     catcher_period_id = catcher_team.period_id();
                                     match caught_team.role {
                                         TeamRole::Runner => {
-                                            if caught_team.location().is_some()
-                                                && catcher_team.location().is_some()
-                                            {
-                                                let caught_location =
-                                                    caught_team.location_as_point().unwrap();
-                                                let catcher_location =
-                                                    catcher_team.location_as_point().unwrap();
+                                            if let (Some(caught_location), Some(catcher_location)) = (
+                                                caught_team.location_as_point(),
+                                                catcher_team.location_as_point(),
+                                            ) {
                                                 if geo::Geodesic
                                                     .distance(caught_location, catcher_location)
                                                     > 300.0
